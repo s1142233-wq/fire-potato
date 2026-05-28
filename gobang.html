@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>五子棋遊戲</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            font-family: 'Segoe UI', sans-serif;
+            padding: 20px;
+        }
+
+        h1 {
+            color: #e94560;
+            margin-bottom: 20px;
+            font-size: 2.5rem;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .status {
+            color: #fff;
+            font-size: 1.3rem;
+            margin-bottom: 20px;
+            padding: 10px 25px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 25px;
+            backdrop-filter: blur(5px);
+        }
+
+        .current-player {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            margin-left: 8px;
+            vertical-align: middle;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .black { background: #000; }
+        .white { background: #fff; }
+
+        .board {
+            background: #deb887;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5), inset 0 0 20px rgba(0,0,0,0.1);
+        }
+
+        .board-inner {
+            display: grid;
+            grid-template-columns: repeat(15, 30px);
+            grid-template-rows: repeat(15, 30px);
+            background: #8b4513;
+            position: relative;
+        }
+
+        .cell {
+            width: 30px;
+            height: 30px;
+            position: relative;
+            cursor: pointer;
+        }
+
+        .cell::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: #5c3317;
+        }
+
+        .cell::after {
+            content: '';
+            position: absolute;
+            left: 50%;
+            top: 0;
+            bottom: 0;
+            width: 1px;
+            background: #5c3317;
+        }
+
+        .cell:hover {
+            background: rgba(255,255,255,0.1);
+        }
+
+        .piece {
+            position: absolute;
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            box-shadow: 2px 2px 4px rgba(0,0,0,0.4);
+            z-index: 10;
+            animation: placePiece 0.2s ease-out;
+        }
+
+        @keyframes placePiece {
+            0% { transform: translate(-50%, -50%) scale(0); }
+            70% { transform: translate(-50%, -50%) scale(1.1); }
+            100% { transform: translate(-50%, -50%) scale(1); }
+        }
+
+        .piece.black {
+            background: radial-gradient(circle at 30% 30%, #444, #000);
+        }
+
+        .piece.white {
+            background: radial-gradient(circle at 30% 30%, #fff, #ddd);
+        }
+
+        .last-move {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background: #e94560;
+            border-radius: 50%;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 11;
+        }
+
+        .btn {
+            margin-top: 25px;
+            padding: 12px 35px;
+            font-size: 1.1rem;
+            background: #e94560;
+            color: #fff;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(233,69,96,0.4);
+        }
+
+        .btn:hover {
+            background: #d63651;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(233,69,96,0.5);
+        }
+
+        .winner {
+            color: #4ade80 !important;
+        }
+
+        .mode-toggle {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .mode-btn {
+            padding: 10px 25px;
+            font-size: 1rem;
+            background: rgba(255,255,255,0.1);
+            color: #fff;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .mode-btn:hover {
+            background: rgba(255,255,255,0.2);
+        }
+
+        .mode-btn.active {
+            background: #e94560;
+            border-color: #e94560;
+        }
+
+        .ai-thinking {
+            color: #ffd700 !important;
+        }
+
+        .markdown-container {
+            margin-top: 30px;
+            width: 100%;
+            max-width: 700px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .markdown-toggle {
+            display: flex;
+            gap: 10px;
+        }
+
+        .markdown-toggle button {
+            padding: 8px 20px;
+            font-size: 0.9rem;
+            background: rgba(255,255,255,0.1);
+            color: #fff;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .markdown-toggle button:hover {
+            background: rgba(255,255,255,0.2);
+        }
+
+        .markdown-toggle button.active {
+            background: #e94560;
+            border-color: #e94560;
+        }
+
+        .markdown-editor, .markdown-preview {
+            width: 100%;
+            min-height: 200px;
+            padding: 15px;
+            border-radius: 10px;
+            font-size: 1rem;
+        }
+
+        .markdown-editor {
+            background: rgba(255,255,255,0.95);
+            color: #333;
+            border: none;
+            resize: vertical;
+            font-family: 'Consolas', 'Monaco', monospace;
+        }
+
+        .markdown-preview {
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(5px);
+            color: #fff;
+            line-height: 1.6;
+            display: none;
+        }
+
+        .markdown-preview.active {
+            display: block;
+        }
+
+        .markdown-editor.hidden {
+            display: none;
+        }
+
+        .markdown-preview h1, .markdown-preview h2, .markdown-preview h3 {
+            color: #e94560;
+            margin: 15px 0 10px;
+        }
+
+        .markdown-preview p {
+            margin: 10px 0;
+        }
+
+        .markdown-preview code {
+            background: rgba(0,0,0,0.3);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: monospace;
+        }
+
+        .markdown-preview pre {
+            background: rgba(0,0,0,0.3);
+            padding: 15px;
+            border-radius: 8px;
+            overflow-x: auto;
+        }
+
+        .markdown-preview pre code {
+            background: none;
+            padding: 0;
+        }
+
+        .markdown-preview ul, .markdown-preview ol {
+            margin: 10px 0;
+            padding-left: 25px;
+        }
+
+        .markdown-preview blockquote {
+            border-left: 4px solid #e94560;
+            padding-left: 15px;
+            margin: 10px 0;
+            opacity: 0.9;
+        }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+</head>
+<body>
+    <h1>五子棋</h1>
+    <div class="mode-toggle">
+        <button class="mode-btn active" onclick="setMode('pvp')">雙人對戰</button>
+        <button class="mode-btn" onclick="setMode('ai')">對戰AI</button>
+    </div>
+    <div class="status">
+        當前執子: <span class="current-player black" id="currentPlayer"></span>
+        <span id="statusText">黑方</span>
+    </div>
+    <div class="board">
+        <div class="board-inner" id="board"></div>
+    </div>
+    <button class="btn" onclick="resetGame()">重新開始</button>
+    <div class="markdown-container">
+        <div class="markdown-toggle">
+            <button class="active" onclick="setMarkdownMode('edit')">編輯</button>
+            <button onclick="setMarkdownMode('preview')">預覽</button>
+        </div>
+        <textarea class="markdown-editor" id="markdownEditor" placeholder="在此輸入 Markdown..."># 五子棋遊戲
+
+## 遊戲說明
+- **雙人對戰**: 兩位玩家輪流下棋
+- **對戰AI**: 與電腦對戰
+
+## Markdown 支援
+- 支援 **粗體** 和 *斜體*
+- 支援 `程式碼`
+- 支援 [連結](https://example.com)
+- 支援列表：
+  - 項目一
+  - 項目二</textarea>
+        <div class="markdown-preview" id="markdownPreview"></div>
+    </div>
+
+    <script>
+        const BOARD_SIZE = 15;
+        let board = [];
+        let currentPlayer = 'black';
+        let gameOver = false;
+        let gameMode = 'pvp';
+
+        function initBoard() {
+            board = Array(BOARD_SIZE).fill(null).map(() => Array(BOARD_SIZE).fill(null));
+        }
+
+        function createBoard() {
+            const boardEl = document.getElementById('board');
+            boardEl.innerHTML = '';
+            for (let i = 0; i < BOARD_SIZE; i++) {
+                for (let j = 0; j < BOARD_SIZE; j++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'cell';
+                    cell.dataset.row = i;
+                    cell.dataset.col = j;
+                    cell.addEventListener('click', () => handleMove(i, j));
+                    boardEl.appendChild(cell);
+                }
+            }
+        }
+
+        function setMode(mode) {
+            gameMode = mode;
+            document.querySelectorAll('.mode-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            resetGame();
+        }
+
+        function handleMove(row, col) {
+            if (gameOver || board[row][col]) return;
+            if (gameMode === 'ai' && currentPlayer === 'white') return;
+
+            placePieceAndCheck(row, col);
+
+            if (!gameOver && gameMode === 'ai') {
+                document.getElementById('statusText').textContent = 'AI思考中...';
+                document.getElementById('statusText').classList.add('ai-thinking');
+                setTimeout(aiMove, 500);
+            }
+        }
+
+        function placePieceAndCheck(row, col) {
+            board[row][col] = currentPlayer;
+            renderPiece(row, col);
+
+            if (checkWin(row, col)) {
+                gameOver = true;
+                document.getElementById('statusText').textContent = `獲勝！`;
+                document.getElementById('statusText').classList.add('winner');
+                return;
+            }
+
+            currentPlayer = currentPlayer === 'black' ? 'white' : 'black';
+            updateStatus();
+        }
+
+        function aiMove() {
+            if (gameOver) return;
+
+            const bestMove = findBestMove();
+            if (bestMove) {
+                placePieceAndCheck(bestMove.row, bestMove.col);
+            }
+        }
+
+        function findBestMove() {
+            let bestScore = -Infinity;
+            let bestMoves = [];
+
+            for (let i = 0; i < BOARD_SIZE; i++) {
+                for (let j = 0; j < BOARD_SIZE; j++) {
+                    if (!board[i][j]) {
+                        const score = evaluatePosition(i, j);
+                        if (score > bestScore) {
+                            bestScore = score;
+                            bestMoves = [{ row: i, col: j, score }];
+                        } else if (score === bestScore) {
+                            bestMoves.push({ row: i, col: j, score });
+                        }
+                    }
+                }
+            }
+
+            if (bestMoves.length > 0) {
+                const center = Math.floor(BOARD_SIZE / 2);
+                bestMoves.sort((a, b) => {
+                    const distA = Math.abs(a.row - center) + Math.abs(a.col - center);
+                    const distB = Math.abs(b.row - center) + Math.abs(b.col - center);
+                    return distA - distB;
+                });
+                return bestMoves[0];
+            }
+            return null;
+        }
+
+        function evaluatePosition(row, col) {
+            let score = 0;
+            const directions = [[0, 1], [1, 0], [1, 1], [1, -1]];
+
+            for (let [dr, dc] of directions) {
+                const aiLine = getLine(row, col, dr, dc, 'white');
+                const playerLine = getLine(row, col, dr, dc, 'black');
+
+                score += evaluateLine(aiLine, 'white');
+                score += evaluateLine(playerLine, 'black');
+            }
+
+            const centerDist = Math.abs(row - 7) + Math.abs(col - 7);
+            score -= centerDist * 0.5;
+
+            return score;
+        }
+
+        function getLine(row, col, dr, dc, player) {
+            let line = [];
+            let count = 1;
+
+            for (let sign of [1, -1]) {
+                let r = row + dr * sign;
+                let c = col + dc * sign;
+                let len = 0;
+                while (r >= 0 && r < BOARD_SIZE && c >= 0 && c < BOARD_SIZE && len < 4) {
+                    if (board[r][c] === player) count++;
+                    else if (board[r][c]) break;
+                    else { line.push({ r, c, empty: true }); break; }
+                    r += dr * sign;
+                    c += dc * sign;
+                    len++;
+                }
+            }
+            return { count, line };
+        }
+
+        function evaluateLine(lineData, player) {
+            const { count } = lineData;
+            const aiPlayer = player;
+            
+            if (count >= 5) return 100000;
+            if (count === 4) return 10000;
+            if (count === 3) return 1000;
+            if (count === 2) return 100;
+            if (count === 1) return 10;
+            
+            return 0;
+        }
+
+        function renderPiece(row, col) {
+            const index = row * BOARD_SIZE + col;
+            const cell = document.querySelectorAll('.cell')[index];
+            
+            const piece = document.createElement('div');
+            piece.className = `piece ${board[row][col]}`;
+            cell.appendChild(piece);
+
+            const lastMove = document.createElement('div');
+            lastMove.className = 'last-move';
+            cell.appendChild(lastMove);
+        }
+
+        function updateStatus() {
+            const playerDisplay = document.getElementById('currentPlayer');
+            const statusText = document.getElementById('statusText');
+            
+            playerDisplay.className = `current-player ${currentPlayer}`;
+            statusText.textContent = currentPlayer === 'black' ? '黑方' : '白方';
+            statusText.classList.remove('winner');
+        }
+
+        function checkWin(row, col) {
+            const directions = [
+                [[0, 1], [0, -1]],
+                [[1, 0], [-1, 0]],
+                [[1, 1], [-1, -1]],
+                [[1, -1], [-1, 1]]
+            ];
+
+            for (let [dir1, dir2] of directions) {
+                let count = 1;
+                
+                for (let [dr, dc] of [dir1, dir2]) {
+                    let r = row + dr;
+                    let c = col + dc;
+                    while (r >= 0 && r < BOARD_SIZE && c >= 0 && c < BOARD_SIZE && board[r][c] === board[row][col]) {
+                        count++;
+                        r += dr;
+                        c += dc;
+                    }
+                }
+                
+                if (count >= 5) return true;
+            }
+            return false;
+        }
+
+        function resetGame() {
+            initBoard();
+            createBoard();
+            currentPlayer = 'black';
+            gameOver = false;
+            document.getElementById('statusText').classList.remove('ai-thinking');
+            updateStatus();
+        }
+
+        initBoard();
+        createBoard();
+        updateMarkdownPreview();
+
+        function setMarkdownMode(mode) {
+            const editor = document.getElementById('markdownEditor');
+            const preview = document.getElementById('markdownPreview');
+            const buttons = document.querySelectorAll('.markdown-toggle button');
+
+            buttons.forEach(btn => btn.classList.remove('active'));
+
+            if (mode === 'edit') {
+                editor.classList.remove('hidden');
+                preview.classList.remove('active');
+                event.target.classList.add('active');
+            } else {
+                editor.classList.add('hidden');
+                preview.classList.add('active');
+                updateMarkdownPreview();
+                event.target.classList.add('active');
+            }
+        }
+
+        function updateMarkdownPreview() {
+            const editor = document.getElementById('markdownEditor');
+            const preview = document.getElementById('markdownPreview');
+            preview.innerHTML = marked.parse(editor.value);
+        }
+
+        document.getElementById('markdownEditor').addEventListener('input', updateMarkdownPreview);
+    </script>
+</body>
+</html>
